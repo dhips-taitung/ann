@@ -91,21 +91,65 @@
     .status-success { background-color: #def7ec; color: #03543f; border-left: 4px solid #31c48d; }
     .status-info { background-color: #e1effe; color: #1e429f; border-left: 4px solid #76a9fa; }
 
-    /* 專案卡片清單 */
+    /* 專案卡片清單區 */
     .voucher-list { margin-top: 15px; text-align: left; display: none; }
+    
+    /* 拖曳專用樣式 */
+    .voucher-items-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
     .voucher-item {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 8px;
-      padding: 14px 16px;
-      margin-bottom: 10px;
+      padding: 12px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      transition: all 0.2s;
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     }
-    .voucher-item:hover { border-color: #1a73e8; background: #f0f7ff; }
-    .voucher-title { font-weight: 600; color: #1f2937; font-size: 15px; }
+    .voucher-item:hover {
+      border-color: #cbd5e1;
+      background: #f1f5f9;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    .voucher-item:active {
+      cursor: grabbing;
+    }
+    /* 正在拖曳中的樣式 */
+    .voucher-item.dragging {
+      opacity: 0.4;
+      transform: scale(0.98);
+      border: 2px dashed #1a73e8;
+      background: #eff6ff;
+    }
+
+    .voucher-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+    .drag-handle {
+      color: #94a3b8;
+      font-size: 18px;
+      line-height: 1;
+      cursor: grab;
+      padding: 4px 2px;
+      letter-spacing: -2px;
+    }
+    .drag-handle:hover {
+      color: #475569;
+    }
+    .voucher-title {
+      font-weight: 600;
+      color: #1f2937;
+      font-size: 15px;
+    }
 
     /* 申請卡片 */
     .apply-card {
@@ -156,19 +200,19 @@
     <h2>東海國小核銷憑證系統</h2>
     <p class="subtitle">專案核銷試算表管理</p>
 
-    <!-- 【新增】：已登入同仁的身分列與登出按鈕 -->
+    <!-- 已登入同仁身分資訊與登出鈕 -->
     <div id="userProfileBar" class="user-profile-bar">
       <div class="user-profile-left">
-        <div id="userAvatar" class="user-avatar">千</div>
+        <div id="userAvatar" class="user-avatar">東</div>
         <div>
-          <div id="userNameDisplay" class="user-name">千木</div>
-          <div id="userEmailDisplay" class="user-email">chienmu@dhips.ttct.edu.tw</div>
+          <div id="userNameDisplay" class="user-name">東海工作人員</div>
+          <div id="userEmailDisplay" class="user-email">student@dhips.ttct.edu.tw</div>
         </div>
       </div>
       <button type="button" class="btn-logout" onclick="logout()">登出 ⎋</button>
     </div>
 
-    <!-- Google 登入按鈕區 (登入後自動隱藏) -->
+    <!-- Google 登入按鈕 -->
     <div id="loginArea" class="login-box">
       <div id="g_id_onload"
            data-client_id="341910377782-3unva3oggi84vp88uga23horpumjaptt.apps.googleusercontent.com"
@@ -178,16 +222,21 @@
       <div class="g_id_signin" data-type="standard" data-size="large" data-theme="outline" data-text="sign_in_with" data-shape="pill"></div>
     </div>
 
-    <!-- 狀態通知訊息 -->
+    <!-- 狀態通知 -->
     <div id="statusBox" class="status-box"></div>
 
-    <!-- 專案試算表列表區 (登入狀態展示) -->
+    <!-- 專案試算表列表區 (支援拖曳排序) -->
     <div id="voucherListArea" class="voucher-list">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <p style="font-size: 14px; font-weight: bold; color: #334155;">📄 您名下的專案試算表：</p>
+        <p style="font-size: 14px; font-weight: bold; color: #334155;">
+          📄 您名下的專案試算表 <span style="font-size:12px; font-weight:normal; color:#64748b;">(可按住上下拖曳排序)</span>：
+        </p>
         <button type="button" onclick="refreshProjectList()" style="background: none; border: none; color: #1a73e8; cursor: pointer; font-size: 13px;">🔄 重新整理</button>
       </div>
-      <div id="voucherItems"></div>
+
+      <!-- 拖曳容器 -->
+      <div id="voucherItems" class="voucher-items-container"></div>
+
       <button type="button" class="btn btn-outline" onclick="toggleNewProjectForm()">➕ 申請建立新專案試算表</button>
     </div>
 
@@ -204,7 +253,7 @@
       </div>
       <div class="form-group">
         <label>專案名稱 / 表單用途：</label>
-        <input type="text" id="applyProject" class="form-control" placeholder="例如：115沙城盃、體育組訓、115常規經費">
+        <input type="text" id="applyProject" class="form-control" placeholder="例如：115年度校內核銷、115-1新試憑證">
       </div>
       <button type="button" id="btnSubmitApply" class="btn btn-success" onclick="submitApplication()">🚀 送出專案開通申請</button>
     </div>
@@ -217,7 +266,7 @@
 
     let currentLoggedInUser = null;
 
-    // 頁面載入時：檢查是否已有登入記憶
+    // 頁面載入時檢查是否已有登入 Session
     window.addEventListener("DOMContentLoaded", () => {
       const savedSession = localStorage.getItem(SESSION_KEY);
       if (savedSession) {
@@ -226,8 +275,7 @@
           if (user && user.email) {
             currentLoggedInUser = user;
             showLoggedInState(user);
-            // 背景自動向後端拉取最新專案（免手動重新登入）
-            refreshProjectList(true);
+            refreshProjectList(true); // 背景靜默更新最新開通狀態
           }
         } catch (e) {
           localStorage.removeItem(SESSION_KEY);
@@ -252,15 +300,14 @@
       .then(data => {
         if (data.result === "success") {
           currentLoggedInUser = data.user;
-          // 【核心】：持久化存入 localStorage
           localStorage.setItem(SESSION_KEY, JSON.stringify(data.user));
           showLoggedInState(data.user);
 
         } else if (data.result === "not_registered") {
-          showStatus("⚠️ <b>您尚未開通憑證系統</b><br>請填寫下方專案名稱並送出申請：", "status-warning");
+          showStatus("⚠️ <b>您尚未開通憑證系統</b><br>請確認下方資訊並送出申請：", "status-warning");
           document.getElementById("applyEmail").value = data.email || "";
           document.getElementById("applyName").value = data.name || "";
-          document.getElementById("applyProject").value = "115年度經費";
+          document.getElementById("applyProject").value = "115年度校內核銷";
           showElement("applyCard");
 
         } else if (data.result === "pending") {
@@ -276,34 +323,30 @@
       });
     }
 
-    // 顯示已登入狀態視圖
+    // 顯示已登入狀態
     function showLoggedInState(user) {
       hideElement("loginArea");
       hideElement("statusBox");
-      
-      // 設定上方同仁資訊
+
       document.getElementById("userNameDisplay").innerText = user.name || "同仁";
       document.getElementById("userEmailDisplay").innerText = user.email || "";
-      document.getElementById("userAvatar").innerText = (user.name || "U").charAt(0);
+      document.getElementById("userAvatar").innerText = (user.name || "東").charAt(0);
       showElement("userProfileBar", "flex");
 
-      // 渲染專案卡片
       renderVoucherList(user.vouchers || [], user.pendingCount || 0);
       showElement("voucherListArea");
     }
 
-    // 【核心登出機制】：清除記憶並回到初始狀態
+    // 登出機制
     function logout() {
       if (confirm("確定要登出憑證管理系統嗎？")) {
         localStorage.removeItem(SESSION_KEY);
         currentLoggedInUser = null;
-        
-        // 停用 Google 自動選擇帳號
+
         if (window.google && google.accounts && google.accounts.id) {
           google.accounts.id.disableAutoSelect();
         }
 
-        // 介面重設為未登入
         hideElement("userProfileBar");
         hideElement("voucherListArea");
         hideElement("applyCard");
@@ -313,36 +356,130 @@
       }
     }
 
-    // 渲染專案清單卡片
+    // 套用使用者儲存的排序規則
+    function applySavedOrder(vouchers, email) {
+      if (!vouchers || vouchers.length === 0) return [];
+      const savedOrderJson = localStorage.getItem("voucher_order_" + email);
+      if (!savedOrderJson) return vouchers;
+
+      try {
+        const orderIds = JSON.parse(savedOrderJson);
+        return vouchers.slice().sort((a, b) => {
+          let idxA = orderIds.indexOf(a.spreadsheetId);
+          let idxB = orderIds.indexOf(b.spreadsheetId);
+          if (idxA === -1) idxA = 99999; // 新增的排在後面
+          if (idxB === -1) idxB = 99999;
+          return idxA - idxB;
+        });
+      } catch (e) {
+        return vouchers;
+      }
+    }
+
+    // 儲存當前拖曳後的最新順序
+    function saveCurrentOrder() {
+      if (!currentLoggedInUser || !currentLoggedInUser.email) return;
+      const container = document.getElementById("voucherItems");
+      const items = container.querySelectorAll(".voucher-item");
+      const orderIds = Array.from(items).map(el => el.getAttribute("data-id"));
+
+      // 儲存專屬該同仁的排序設定
+      localStorage.setItem("voucher_order_" + currentLoggedInUser.email, JSON.stringify(orderIds));
+
+      // 同步更新 session 中的順序
+      if (currentLoggedInUser.vouchers) {
+        currentLoggedInUser.vouchers = applySavedOrder(currentLoggedInUser.vouchers, currentLoggedInUser.email);
+        localStorage.setItem(SESSION_KEY, JSON.stringify(currentLoggedInUser));
+      }
+    }
+
+    // 渲染專案卡片清單 (含拖曳事件綁定)
     function renderVoucherList(vouchers, pendingCount) {
       const container = document.getElementById("voucherItems");
       container.innerHTML = "";
 
-      if (vouchers.length === 0) {
+      // 依記憶順序重新排列
+      const orderedVouchers = applySavedOrder(vouchers, currentLoggedInUser ? currentLoggedInUser.email : "");
+
+      if (orderedVouchers.length === 0) {
         container.innerHTML = "<p style='color:#64748b; font-size:13px; margin: 10px 0;'>目前尚無開通的試算表，請點選下方申請。</p>";
       } else {
-        vouchers.forEach(v => {
+        orderedVouchers.forEach(v => {
           const item = document.createElement("div");
           item.className = "voucher-item";
+          item.setAttribute("draggable", "true");
+          item.setAttribute("data-id", v.spreadsheetId);
+
           item.innerHTML = `
-            <div>
+            <div class="voucher-left">
+              <span class="drag-handle" title="按住拖曳排序">⋮⋮</span>
               <div class="voucher-title">📌 ${v.projectName}</div>
             </div>
-            <a href="${v.spreadsheetUrl}" target="_blank" class="btn btn-primary">進入試算表 ➔</a>
+            <a href="${v.spreadsheetUrl}" target="_blank" class="btn btn-primary" draggable="false" onmousedown="event.stopPropagation()">進入試算表 ➔</a>
           `;
+
+          // 綁定拖曳開始與結束
+          item.addEventListener("dragstart", (e) => {
+            item.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+          });
+
+          item.addEventListener("dragend", () => {
+            item.classList.remove("dragging");
+            saveCurrentOrder(); // 放開時立即記憶順序
+          });
+
           container.appendChild(item);
         });
+
+        // 綁定容器即時位移計算
+        initContainerDragOver(container);
       }
+
+      // 審核中提醒
+      const pendingContainer = document.getElementById("pendingNoteBox");
+      if (pendingContainer) pendingContainer.remove();
 
       if (pendingCount > 0) {
         const pendingNote = document.createElement("p");
-        pendingNote.style.cssText = "font-size: 13px; color: #b45309; margin: 10px 0; background: #fffbeb; padding: 8px 12px; border-radius: 6px;";
+        pendingNote.id = "pendingNoteBox";
+        pendingNote.style.cssText = "font-size: 13px; color: #b45309; margin: 12px 0 0 0; background: #fffbeb; padding: 8px 12px; border-radius: 6px;";
         pendingNote.innerHTML = `⏳ 提醒：您尚有 <b>${pendingCount}</b> 個專案申請正在管理員審核中。`;
-        container.appendChild(pendingNote);
+        container.parentNode.appendChild(pendingNote);
       }
     }
 
-    // 背景刷新同仁專案清單
+    // 計算拖曳時插入位置的核心演算法
+    function initContainerDragOver(container) {
+      container.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        const draggingItem = container.querySelector(".dragging");
+        if (!draggingItem) return;
+
+        const afterElement = getDragAfterElement(container, e.clientY);
+        if (afterElement == null) {
+          container.appendChild(draggingItem);
+        } else {
+          container.insertBefore(draggingItem, afterElement);
+        }
+      });
+    }
+
+    function getDragAfterElement(container, y) {
+      const draggableElements = [...container.querySelectorAll(".voucher-item:not(.dragging)")];
+
+      return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) {
+          return { offset: offset, element: child };
+        } else {
+          return closest;
+        }
+      }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    // 重新整理專案清單
     function refreshProjectList(isSilent = false) {
       if (!currentLoggedInUser || !currentLoggedInUser.email) return;
       if (!isSilent) showStatus("正在更新專案清單...", "status-info");
@@ -357,9 +494,10 @@
       .then(res => res.json())
       .then(data => {
         if (data.result === "success") {
-          currentLoggedInUser = data.user;
-          localStorage.setItem(SESSION_KEY, JSON.stringify(data.user));
-          renderVoucherList(data.user.vouchers || [], data.user.pendingCount || 0);
+          currentLoggedInUser.vouchers = data.user.vouchers || [];
+          currentLoggedInUser.pendingCount = data.user.pendingCount || 0;
+          localStorage.setItem(SESSION_KEY, JSON.stringify(currentLoggedInUser));
+          renderVoucherList(currentLoggedInUser.vouchers, currentLoggedInUser.pendingCount);
           if (!isSilent) hideElement("statusBox");
         }
       })
@@ -368,7 +506,7 @@
       });
     }
 
-    // 展開「申請新專案」表單
+    // 展開申請表單
     function toggleNewProjectForm() {
       if (!currentLoggedInUser) return;
       document.getElementById("applyName").value = currentLoggedInUser.name;
