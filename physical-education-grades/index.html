@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>體育成績計算系統 - 帳號與成績冊入口</title>
+  <title>體育成績計算系統 - 體育教師登入</title>
   <!-- Google Identity Services 原生 SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
@@ -12,17 +12,18 @@
       --primary-hover: #0369a1;
       --accent: #059669;
       --accent-hover: #047857;
-      --bg-color: #f8fafc;
+      --bg-color: #f0f2f5;
       --card-bg: #ffffff;
       --text-main: #0f172a;
       --text-muted: #64748b;
       --border: #e2e8f0;
-      --radius: 12px;
+      --radius: 18px;
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
       background-color: var(--bg-color);
@@ -30,78 +31,52 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-    }
-
-    header {
-      background: var(--card-bg);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03);
-    }
-    .nav-container {
-      max-width: 1024px;
-      margin: 0 auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--primary);
-    }
-    .brand-icon {
-      width: 32px;
-      height: 32px;
-      background: #e0f2fe;
-      color: var(--primary);
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
       justify-content: center;
-      font-size: 18px;
+      align-items: center;
     }
 
     .main-container {
-      max-width: 1024px;
-      margin: 32px auto;
-      padding: 0 20px;
-      flex: 1;
       width: 100%;
+      max-width: 900px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
 
+    /* 登入視窗區塊（與憑證系統一致的居中大卡片） */
     .login-box {
-      max-width: 480px;
-      margin: 60px auto;
+      max-width: 580px;
+      width: 100%;
+      margin: 0 auto;
       background: var(--card-bg);
-      padding: 40px;
+      padding: 48px 40px;
       border-radius: var(--radius);
       box-shadow: var(--shadow-lg);
       text-align: center;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.7);
     }
     .login-box h2 {
-      font-size: 1.5rem;
-      margin-bottom: 8px;
+      font-size: 1.85rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text-main);
+      letter-spacing: -0.5px;
     }
-    .login-box p {
+    .login-box p.subtitle {
       color: var(--text-muted);
-      font-size: 0.95rem;
-      margin-bottom: 28px;
+      font-size: 1rem;
+      margin-bottom: 32px;
+      line-height: 1.5;
     }
     .gis-btn-container {
       display: flex;
       justify-content: center;
-      margin-top: 10px;
+      margin-bottom: 24px;
       min-height: 44px;
     }
 
+    /* 登入後：身分狀態列 */
     .user-profile-bar {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -148,6 +123,7 @@
       background: #fecaca;
     }
 
+    /* 控制列 */
     .section-header {
       display: flex;
       justify-content: space-between;
@@ -175,9 +151,10 @@
       background: var(--primary-hover);
     }
 
+    /* 專案卡片網格 */
     .projects-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 20px;
       margin-bottom: 30px;
     }
@@ -185,7 +162,7 @@
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 22px;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
@@ -250,6 +227,7 @@
       cursor: not-allowed;
     }
 
+    /* 空狀態提示卡片 */
     .empty-card {
       background: var(--card-bg);
       border: 2px dashed var(--border);
@@ -259,8 +237,9 @@
       color: var(--text-muted);
       grid-column: 1 / -1;
     }
-    .empty-card p { margin-bottom: 14px; }
+    .empty-card p { margin-bottom: 16px; margin-top: 6px; }
 
+    /* 申請新專案區塊 */
     .apply-card {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -333,30 +312,22 @@
 </head>
 <body>
 
-  <header>
-    <div class="nav-container">
-      <div class="brand">
-        <div class="brand-icon">🏅</div>
-        <span>體育成績計算系統</span>
-      </div>
-    </div>
-  </header>
-
   <main class="main-container">
-    <!-- 登入卡片 -->
+    <!-- 登入卡片 (已移除上方 Header 橫幅，卡片完全置中) -->
     <section id="login-section" class="login-box">
       <h2>體育教師登入</h2>
-      <p>請使用學校 Google 帳號登入以存取您的體育成績試算表</p>
+      <p class="subtitle">請使用學校 Google 帳號登入以存取您的體育成績試算表</p>
+      
       <div class="gis-btn-container">
-        <!-- Google 登入按鈕掛載點 -->
         <div id="google-signin-btn"></div>
       </div>
-      <p style="font-size: 0.8rem; color: #94a3b8; margin-top: 24px;">登入僅驗證身份與讀取體育成績冊，不影響其他既有業務系統。</p>
+      
+      <p style="font-size: 0.8rem; color: #94a3b8; line-height: 1.4;">登入僅驗證身份與讀取體育成績簿，不影響其他既有業務系統。</p>
     </section>
 
     <!-- 主操作面板 -->
     <section id="app-section" class="hidden">
-      <!-- 同仁資訊橫條 -->
+      <!-- 身份資訊橫條 -->
       <div class="user-profile-bar">
         <div class="user-info">
           <img id="user-avatar" class="avatar" src="" alt="頭像">
@@ -395,33 +366,30 @@
       <!-- 專案清單控制列 -->
       <div class="section-header">
         <div class="section-title">我的體育成績試算表</div>
-        <button class="btn-primary" onclick="toggleApplyForm(true)">➕ 申請新成績冊</button>
+        <button class="btn-primary" onclick="toggleApplyForm(true)">➕ 申請新成績簿</button>
       </div>
 
-      <!-- 卡片清單容器 -->
+      <!-- 卡片清單網格 -->
       <div id="projects-grid" class="projects-grid"></div>
     </section>
   </main>
 
   <script>
     // ==========================================
-    // ⚙️ 系統部署設定 (託管於 GitHub 時必填此兩項)
+    // ⚙️ 系統部署設定
     // ==========================================
     const CONFIG = {
-      // 1. Google Apps Script 網頁應用程式部署 URL (結尾必須是 /exec)
+      // 1. Google Apps Script 網頁應用程式部署 URL (結尾為 /exec)
       GAS_API_URL: 'https://script.google.com/macros/s/AKfycbxXCiYWuk9MwrPPhkfLOcwxOsqlW1qArFGwApc-GhyjqZNQVSnNoS0AS_Fa5VsFHsUogg/exec',
 
       // 2. Google Cloud Console 產生的 OAuth 2.0 Web Client ID
       OAUTH_CLIENT_ID: '341910377782-3unva3oggi84vp88uga23horpumjaptt.apps.googleusercontent.com'
     };
 
-    // 應用程式內部狀態
     let currentUser = null;
     let currentProjects = [];
 
-    // 初始化流程
     window.addEventListener('DOMContentLoaded', () => {
-      // 1. 檢查本機快取以保持登入
       const cachedUser = localStorage.getItem('sport_app_user');
       const cachedProjects = localStorage.getItem('sport_app_projects');
 
@@ -436,11 +404,10 @@
     });
 
     /**
-     * 動態初始化 Google Identity Services 按鈕
+     * 初始化 Google Identity Services 登入按鈕
      */
     function initGoogleSignIn() {
       if (typeof google === 'undefined' || !google.accounts) {
-        // 若 SDK 尚未載入完成，延遲 100ms 重試
         setTimeout(initGoogleSignIn, 100);
         return;
       }
@@ -465,7 +432,7 @@
     }
 
     /**
-     * Google 登入完成回傳處理
+     * Google 登入回調
      */
     async function handleCredentialResponse(response) {
       if (!response.credential) return;
@@ -498,7 +465,7 @@
     }
 
     /**
-     * 背景自動向 GAS 同步最新審核與試算表資料
+     * 背景自動同步最新審核與試算表資料
      */
     async function refreshUserDataSilently(email) {
       try {
@@ -518,10 +485,9 @@
     }
 
     /**
-     * 核心跨網域 API 呼叫器 (解決 GitHub -> GAS CORS 問題)
+     * 呼叫 GAS 後端（採用 text/plain 避免跨網域 OPTIONS 預檢錯誤）
      */
     async function callBackendApi(payload) {
-      // ⚠️ 關鍵細節：Content-Type 必須使用 text/plain 避免觸發 OPTIONS preflight 請求
       const response = await fetch(CONFIG.GAS_API_URL, {
         method: 'POST',
         headers: {
@@ -534,7 +500,7 @@
     }
 
     /**
-     * 渲染登入後主畫面
+     * 渲染主畫面
      */
     function renderAppUI() {
       document.getElementById('login-section').classList.add('hidden');
@@ -557,7 +523,7 @@
     }
 
     /**
-     * 渲染名下試算表卡片列表
+     * 渲染名下成績簿清單
      */
     function renderProjectsGrid() {
       const grid = document.getElementById('projects-grid');
@@ -566,9 +532,9 @@
       if (!currentProjects || currentProjects.length === 0) {
         grid.innerHTML = `
           <div class="empty-card">
-            <h3>目前尚未申請任何體育成績冊</h3>
-            <p>點選「申請新成績冊」填寫班級專案名稱，即可送出申請由管理員審核。</p>
-            <button class="btn-primary" style="margin: 0 auto;" onclick="toggleApplyForm(true)">立即申請第一本成績冊</button>
+            <h3>目前尚未申請任何體育成績簿</h3>
+            <p>點選「申請新成績簿」填寫班級專案名稱，即可送出申請由管理員審核。</p>
+            <button class="btn-primary" style="margin: 0 auto;" onclick="toggleApplyForm(true)">立即申請第一本成績簿</button>
           </div>
         `;
         return;
@@ -602,7 +568,7 @@
     }
 
     /**
-     * 切換申請卡片展開狀態
+     * 開關申請卡片
      */
     function toggleApplyForm(show) {
       const card = document.getElementById('apply-card');
