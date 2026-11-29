@@ -32,7 +32,7 @@
       padding: 20px;
     }
 
-    /* 置中主卡片（未登入與登入後共用容器） */
+    /* 置中主卡片 */
     .system-card {
       background: var(--card-bg);
       max-width: 580px;
@@ -44,7 +44,7 @@
       position: relative;
     }
 
-    /* 頂部大標題與副標題 */
+    /* 頂部大標題列 */
     .system-header {
       text-align: center;
       margin-bottom: 24px;
@@ -157,7 +157,7 @@
       text-decoration: underline;
     }
 
-    /* 橫向條列試算表項目卡片 */
+    /* 橫向條列試算表項目卡片 (支援拖曳排序) */
     .sheet-item {
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -167,20 +167,34 @@
       align-items: center;
       background: #ffffff;
       margin-bottom: 12px;
-      transition: border-color 0.15s;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+      user-select: none;
     }
-    .sheet-item:hover {
-      border-color: #cbd5e1;
+    
+    /* 拖曳中的樣式反饋 */
+    .sheet-item.dragging {
+      opacity: 0.45;
+      background-color: #eff6ff;
+      border: 2px dashed #3b82f6;
+      box-shadow: 0 8px 16px rgba(59, 130, 246, 0.15);
     }
+
+    /* 標題區域：支援手勢抓取 */
     .sheet-title {
       font-size: 0.98rem;
       font-weight: 700;
       color: #1e293b;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       word-break: break-all;
+      cursor: grab; /* 滑鼠移入呈現抓取小手 */
+      padding: 4px 0;
     }
+    .sheet-title:active {
+      cursor: grabbing; /* 按住時呈現緊握小手 */
+    }
+
     .btn-enter-sheet {
       background: var(--primary);
       color: #ffffff;
@@ -194,6 +208,7 @@
       gap: 4px;
       white-space: nowrap;
       transition: background 0.15s;
+      cursor: pointer;
     }
     .btn-enter-sheet:hover {
       background: var(--primary-hover);
@@ -208,7 +223,7 @@
       white-space: nowrap;
     }
 
-    /* 虛線申請按鈕 (與憑證系統一致) */
+    /* 虛線申請按鈕 */
     .btn-dashed-apply {
       width: 100%;
       padding: 13px;
@@ -230,7 +245,7 @@
       background: #eff6ff;
     }
 
-    /* 申請表單面板 (展開式) */
+    /* 展開式申請表單 */
     .apply-card {
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -303,7 +318,7 @@
 </head>
 <body>
 
-  <!-- 主卡片 -->
+  <!-- 置中主卡片 -->
   <div class="system-card">
     
     <!-- 頂部大標題列 -->
@@ -343,12 +358,12 @@
         <button class="btn-refresh" onclick="refreshCurrentProjects()">🔄 重新整理</button>
       </div>
 
-      <!-- 專案列表 (橫向卡片) -->
+      <!-- 專案列表 (支援滑鼠按住名稱上下拖曳排序) -->
       <div id="projects-list">
         <!-- 動態渲染項目 -->
       </div>
 
-      <!-- 虛線申請按鈕 (與憑證系統一致) -->
+      <!-- 虛線申請按鈕 -->
       <button class="btn-dashed-apply" onclick="toggleApplyForm(true)">
         ➕ 申請建立新體育試算表
       </button>
@@ -396,6 +411,7 @@
 
     let currentUser = null;
     let currentProjects = [];
+    let draggedElement = null; // 當前被拖曳的 DOM 元素
 
     window.addEventListener('DOMContentLoaded', () => {
       const cachedUser = localStorage.getItem('sport_app_user');
@@ -404,6 +420,8 @@
       if (cachedUser) {
         currentUser = JSON.parse(cachedUser);
         currentProjects = cachedProjects ? JSON.parse(cachedProjects) : [];
+        // 套用儲存的使用者自訂排序
+        currentProjects = applySavedOrder(currentProjects, currentUser.email);
         renderAppUI();
         refreshCurrentProjects();
       } else {
@@ -456,7 +474,7 @@
 
         if (res.success) {
           currentUser = res.user;
-          currentProjects = res.projects || [];
+          currentProjects = applySavedOrder(res.projects || [], currentUser.email);
           
           localStorage.setItem('sport_app_user', JSON.stringify(currentUser));
           localStorage.setItem('sport_app_projects', JSON.stringify(currentProjects));
@@ -484,7 +502,8 @@
         });
 
         if (res.success) {
-          currentProjects = res.projects || [];
+          // 重新整理時保持使用者既有的拖曳自訂順序
+          currentProjects = applySavedOrder(res.projects || [], currentUser.email);
           localStorage.setItem('sport_app_projects', JSON.stringify(currentProjects));
           renderProjectsList();
         }
@@ -508,7 +527,7 @@
     }
 
     /**
-     * 渲染登入後畫面
+     * 渲染登入後主畫面
      */
     function renderAppUI() {
       document.getElementById('login-section').classList.add('hidden');
@@ -537,7 +556,7 @@
     }
 
     /**
-     * 渲染橫向試算表列表 (依憑證系統風格)
+     * 渲染試算表列表並啟用拖曳排序監聽
      */
     function renderProjectsList() {
       const listContainer = document.getElementById('projects-list');
@@ -556,9 +575,11 @@
         const isApproved = (proj.status === 'Approved' && proj.sheetId);
         const item = document.createElement('div');
         item.className = 'sheet-item';
+        item.setAttribute('draggable', 'true');
+        item.setAttribute('data-uuid', proj.uuid);
 
         item.innerHTML = `
-          <div class="sheet-title">
+          <div class="sheet-title" title="按住可上下拖曳排序">
             <span>📌</span>
             <span>${escapeHtml(proj.projectName)}</span>
           </div>
@@ -569,8 +590,99 @@
             }
           </div>
         `;
+
+        // 綁定單一卡片的拖曳事件
+        item.addEventListener('dragstart', (e) => {
+          draggedElement = item;
+          // 延遲加入樣式，避免當前拖曳手勢殘影透明
+          setTimeout(() => item.classList.add('dragging'), 0);
+          e.dataTransfer.effectAllowed = 'move';
+        });
+
+        item.addEventListener('dragend', () => {
+          if (draggedElement) {
+            draggedElement.classList.remove('dragging');
+            draggedElement = null;
+          }
+          // 放開後立即儲存最新順序
+          saveCurrentOrder();
+        });
+
         listContainer.appendChild(item);
       });
+
+      // 容器拖曳移動事件 (即時幾何計算插入點)
+      listContainer.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (!draggedElement) return;
+
+        const afterElement = getDragAfterElement(listContainer, e.clientY);
+        if (afterElement == null) {
+          listContainer.appendChild(draggedElement);
+        } else {
+          listContainer.insertBefore(draggedElement, afterElement);
+        }
+      });
+    }
+
+    /**
+     * 計算拖曳時滑鼠位置最接近的下一個元素
+     */
+    function getDragAfterElement(container, y) {
+      const draggableElements = [...container.querySelectorAll('.sheet-item:not(.dragging)')];
+
+      return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) {
+          return { offset: offset, element: child };
+        } else {
+          return closest;
+        }
+      }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    /**
+     * 拖曳完成後儲存順序至 LocalStorage
+     */
+    function saveCurrentOrder() {
+      const listContainer = document.getElementById('projects-list');
+      const items = listContainer.querySelectorAll('.sheet-item');
+      const newOrderUuids = Array.from(items).map(el => el.getAttribute('data-uuid'));
+
+      // 根據 DOM 節點順序更新 currentProjects 陣列
+      currentProjects.sort((a, b) => {
+        return newOrderUuids.indexOf(a.uuid) - newOrderUuids.indexOf(b.uuid);
+      });
+
+      // 儲存於瀏覽器快取
+      localStorage.setItem('sport_app_projects', JSON.stringify(currentProjects));
+      if (currentUser && currentUser.email) {
+        localStorage.setItem('sport_order_' + currentUser.email, JSON.stringify(newOrderUuids));
+      }
+    }
+
+    /**
+     * 讀取並套用已儲存的自訂排序
+     */
+    function applySavedOrder(projects, email) {
+      if (!email || !projects || projects.length <= 1) return projects;
+      const saved = localStorage.getItem('sport_order_' + email);
+      if (!saved) return projects;
+
+      try {
+        const orderUuids = JSON.parse(saved);
+        return projects.sort((a, b) => {
+          const idxA = orderUuids.indexOf(a.uuid);
+          const idxB = orderUuids.indexOf(b.uuid);
+          if (idxA === -1 && idxB === -1) return 0;
+          if (idxA === -1) return 1;
+          if (idxB === -1) return -1;
+          return idxA - idxB;
+        });
+      } catch (e) {
+        return projects;
+      }
     }
 
     /**
