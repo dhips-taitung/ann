@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>體育成績計算系統 - 帳號與成績冊入口</title>
+  <!-- Google Identity Services 原生 SDK -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03);
+    }
+    .nav-container {
+      max-width: 1024px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      background: #e0f2fe;
+      color: var(--primary);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .main-container {
+      max-width: 1024px;
+      margin: 32px auto;
+      padding: 0 20px;
+      flex: 1;
+      width: 100%;
+    }
+
+    .login-box {
+      max-width: 480px;
+      margin: 60px auto;
+      background: var(--card-bg);
+      padding: 40px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+    .login-box h2 {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+    }
+    .login-box p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 28px;
+    }
+    .gis-btn-container {
+      display: flex;
+      justify-content: center;
+      margin-top: 10px;
+      min-height: 44px;
+    }
+
+    .user-profile-bar {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow);
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      object-fit: cover;
+    }
+    .user-details h3 {
+      font-size: 1.05rem;
+      color: var(--text-main);
+    }
+    .user-details p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .btn-logout {
+      background: #fee2e2;
+      color: #dc2626;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-logout:hover {
+      background: #fecaca;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .project-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .project-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .project-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-approved { background: #dcfce7; color: #15803d; }
+    .badge-pending { background: #fef3c7; color: #b45309; }
+
+    .card-footer {
+      margin-top: 20px;
+    }
+    .btn-open {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: background 0.2s;
+    }
+    .btn-open:hover {
+      background: var(--accent-hover);
+    }
+    .btn-disabled {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: #f1f5f9;
+      color: var(--text-muted);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      border: 1px dashed var(--border);
+      cursor: not-allowed;
+    }
+
+    .empty-card {
+      background: var(--card-bg);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      grid-column: 1 / -1;
+    }
+    .empty-card p { margin-bottom: 14px; }
+
+    .apply-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 30px;
+      display: none;
+      animation: fadeIn 0.2s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+    .form-control {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-control:focus {
+      border-color: var(--primary);
+    }
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text-muted);
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <div class="brand">
+        <div class="brand-icon">🏅</div>
+        <span>體育成績計算系統</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- 登入卡片 -->
+    <section id="login-section" class="login-box">
+      <h2>體育教師登入</h2>
+      <p>請使用學校 Google 帳號登入以存取您的體育成績試算表</p>
+      <div class="gis-btn-container">
+        <!-- Google 登入按鈕掛載點 -->
+        <div id="google-signin-btn"></div>
+      </div>
+      <p style="font-size: 0.8rem; color: #94a3b8; margin-top: 24px;">登入僅驗證身份與讀取體育成績冊，不影響其他既有業務系統。</p>
+    </section>
+
+    <!-- 主操作面板 -->
+    <section id="app-section" class="hidden">
+      <!-- 同仁資訊橫條 -->
+      <div class="user-profile-bar">
+        <div class="user-info">
+          <img id="user-avatar" class="avatar" src="" alt="頭像">
+          <div class="user-details">
+            <h3 id="user-name">載入中...</h3>
+            <p id="user-email">載入中...</p>
+          </div>
+        </div>
+        <button class="btn-logout" onclick="logout()">登出 ⎋</button>
+      </div>
+
+      <!-- 申請表單面板 -->
+      <div id="apply-card" class="apply-card">
+        <h3 style="margin-bottom: 8px;">申請建立專屬體育試算表</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px;">送出申請後，系統將寄送通知由管理員審核，核准後將自動複製範本並發配權限。</p>
+        <form id="apply-form" onsubmit="submitApplication(event)">
+          <div class="form-group">
+            <label>申請姓名</label>
+            <input type="text" id="apply-name" class="form-control" required readonly style="background: #f8fafc;">
+          </div>
+          <div class="form-group">
+            <label>學校 Email</label>
+            <input type="email" id="apply-email" class="form-control" required readonly style="background: #f8fafc;">
+          </div>
+          <div class="form-group">
+            <label>體育專案名稱 / 班級用途</label>
+            <input type="text" id="apply-project-name" class="form-control" placeholder="例如：115學年度上學期體育成績、五年級體適能" required>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" onclick="toggleApplyForm(false)">取消</button>
+            <button type="submit" id="btn-submit-apply" class="btn-primary">確認送審</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 專案清單控制列 -->
+      <div class="section-header">
+        <div class="section-title">我的體育成績試算表</div>
+        <button class="btn-primary" onclick="toggleApplyForm(true)">➕ 申請新成績冊</button>
+      </div>
+
+      <!-- 卡片清單容器 -->
+      <div id="projects-grid" class="projects-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    // ==========================================
+    // ⚙️ 系統部署設定 (託管於 GitHub 時必填此兩項)
+    // ==========================================
+    const CONFIG = {
+      // 1. Google Apps Script 網頁應用程式部署 URL (結尾必須是 /exec)
+      GAS_API_URL: 'https://script.google.com/macros/s/AKfycbxXCiYWuk9MwrPPhkfLOcwxOsqlW1qArFGwApc-GhyjqZNQVSnNoS0AS_Fa5VsFHsUogg/exec',
+
+      // 2. Google Cloud Console 產生的 OAuth 2.0 Web Client ID
+      OAUTH_CLIENT_ID: '341910377782-3unva3oggi84vp88uga23horpumjaptt.apps.googleusercontent.com'
+    };
+
+    // 應用程式內部狀態
+    let currentUser = null;
+    let currentProjects = [];
+
+    // 初始化流程
+    window.addEventListener('DOMContentLoaded', () => {
+      // 1. 檢查本機快取以保持登入
+      const cachedUser = localStorage.getItem('sport_app_user');
+      const cachedProjects = localStorage.getItem('sport_app_projects');
+
+      if (cachedUser) {
+        currentUser = JSON.parse(cachedUser);
+        currentProjects = cachedProjects ? JSON.parse(cachedProjects) : [];
+        renderAppUI();
+        refreshUserDataSilently(currentUser.email);
+      } else {
+        initGoogleSignIn();
+      }
+    });
+
+    /**
+     * 動態初始化 Google Identity Services 按鈕
+     */
+    function initGoogleSignIn() {
+      if (typeof google === 'undefined' || !google.accounts) {
+        // 若 SDK 尚未載入完成，延遲 100ms 重試
+        setTimeout(initGoogleSignIn, 100);
+        return;
+      }
+
+      google.accounts.id.initialize({
+        client_id: CONFIG.OAUTH_CLIENT_ID,
+        callback: handleCredentialResponse,
+        auto_prompt: false
+      });
+
+      google.accounts.id.renderButton(
+        document.getElementById('google-signin-btn'),
+        {
+          type: 'standard',
+          shape: 'rectangular',
+          theme: 'outline',
+          text: 'sign_in_with',
+          size: 'large',
+          logo_alignment: 'left'
+        }
+      );
+    }
+
+    /**
+     * Google 登入完成回傳處理
+     */
+    async function handleCredentialResponse(response) {
+      if (!response.credential) return;
+
+      const btnContainer = document.getElementById('google-signin-btn');
+      btnContainer.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">驗證中，請稍候...</p>';
+
+      try {
+        const res = await callBackendApi({
+          action: 'oauth_login',
+          idToken: response.credential
+        });
+
+        if (res.success) {
+          currentUser = res.user;
+          currentProjects = res.projects || [];
+          
+          localStorage.setItem('sport_app_user', JSON.stringify(currentUser));
+          localStorage.setItem('sport_app_projects', JSON.stringify(currentProjects));
+
+          renderAppUI();
+        } else {
+          alert('登入失敗：' + res.message);
+          initGoogleSignIn();
+        }
+      } catch (err) {
+        alert('連線伺服器失敗，請確認後端部署網址與權限設定。');
+        initGoogleSignIn();
+      }
+    }
+
+    /**
+     * 背景自動向 GAS 同步最新審核與試算表資料
+     */
+    async function refreshUserDataSilently(email) {
+      try {
+        const res = await callBackendApi({
+          action: 'refresh_user',
+          email: email
+        });
+
+        if (res.success) {
+          currentProjects = res.projects || [];
+          localStorage.setItem('sport_app_projects', JSON.stringify(currentProjects));
+          renderProjectsGrid();
+        }
+      } catch (e) {
+        console.warn('背景同步失敗：', e);
+      }
+    }
+
+    /**
+     * 核心跨網域 API 呼叫器 (解決 GitHub -> GAS CORS 問題)
+     */
+    async function callBackendApi(payload) {
+      // ⚠️ 關鍵細節：Content-Type 必須使用 text/plain 避免觸發 OPTIONS preflight 請求
+      const response = await fetch(CONFIG.GAS_API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      return await response.json();
+    }
+
+    /**
+     * 渲染登入後主畫面
+     */
+    function renderAppUI() {
+      document.getElementById('login-section').classList.add('hidden');
+      document.getElementById('app-section').classList.remove('hidden');
+
+      document.getElementById('user-name').innerText = currentUser.name;
+      document.getElementById('user-email').innerText = currentUser.email;
+      
+      const avatarEl = document.getElementById('user-avatar');
+      avatarEl.src = currentUser.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.name)}&background=0284c7&color=fff`;
+
+      document.getElementById('apply-name').value = currentUser.name;
+      document.getElementById('apply-email').value = currentUser.email;
+
+      renderProjectsGrid();
+
+      if (currentProjects.length === 0) {
+        toggleApplyForm(true);
+      }
+    }
+
+    /**
+     * 渲染名下試算表卡片列表
+     */
+    function renderProjectsGrid() {
+      const grid = document.getElementById('projects-grid');
+      grid.innerHTML = '';
+
+      if (!currentProjects || currentProjects.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-card">
+            <h3>目前尚未申請任何體育成績冊</h3>
+            <p>點選「申請新成績冊」填寫班級專案名稱，即可送出申請由管理員審核。</p>
+            <button class="btn-primary" style="margin: 0 auto;" onclick="toggleApplyForm(true)">立即申請第一本成績冊</button>
+          </div>
+        `;
+        return;
+      }
+
+      currentProjects.forEach(proj => {
+        const isApproved = (proj.status === 'Approved' && proj.sheetId);
+        const card = document.createElement('div');
+        card.className = 'project-card';
+        card.innerHTML = `
+          <div>
+            <div class="card-top">
+              <h4 class="project-title">${escapeHtml(proj.projectName)}</h4>
+              <span class="badge ${isApproved ? 'badge-approved' : 'badge-pending'}">
+                ${isApproved ? '✓ 已開通' : '⏳ 審核中'}
+              </span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
+              識別代碼：<code>${proj.uuid.substring(0, 8)}...</code>
+            </p>
+          </div>
+          <div class="card-footer">
+            ${isApproved 
+              ? `<a href="${proj.sheetUrl}" target="_blank" rel="noopener noreferrer" class="btn-open">進入試算表 ➔</a>` 
+              : `<div class="btn-disabled">管理員審核中，開通後將自動寄信通知</div>`
+            }
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    /**
+     * 切換申請卡片展開狀態
+     */
+    function toggleApplyForm(show) {
+      const card = document.getElementById('apply-card');
+      card.style.display = show ? 'block' : 'none';
+      if (show) document.getElementById('apply-project-name').focus();
+    }
+
+    /**
+     * 送出申請
+     */
+    async function submitApplication(e) {
+      e.preventDefault();
+      const submitBtn = document.getElementById('btn-submit-apply');
+      const projectName = document.getElementById('apply-project-name').value.trim();
+
+      if (!projectName) {
+        alert('請填寫專案名稱或班級用途！');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="loading-spinner"></span> 送審中...';
+
+      try {
+        const res = await callBackendApi({
+          action: 'apply',
+          name: currentUser.name,
+          email: currentUser.email,
+          projectName: projectName
+        });
+
+        submitBtn.disabled = false;
+        submitBtn.innerText = '確認送審';
+
+        if (res.success) {
+          alert(res.message);
+          document.getElementById('apply-project-name').value = '';
+          toggleApplyForm(false);
+          refreshUserDataSilently(currentUser.email);
+        } else {
+          alert('申請失敗：' + res.message);
+        }
+      } catch (err) {
+        submitBtn.disabled = false;
+        submitBtn.innerText = '確認送審';
+        alert('送出失敗，請檢查網路連線或稍後再試。');
+      }
+    }
+
+    /**
+     * 登出
+     */
+    function logout() {
+      if (!confirm('確定要登出系統嗎？')) return;
+      localStorage.removeItem('sport_app_user');
+      localStorage.removeItem('sport_app_projects');
+      currentUser = null;
+      currentProjects = [];
+
+      document.getElementById('app-section').classList.add('hidden');
+      document.getElementById('login-section').classList.remove('hidden');
+      initGoogleSignIn();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+      });
+    }
+  </script>
+</body>
+</html>
